@@ -5,6 +5,18 @@ import { LiveControls } from './live-controls.js';
 import muteManager from './mute-manager.js';
 import { StreamingMarkdownParser } from './streaming-markdown-parser.js';
 
+// Some answers never stream: the fallback model is called without streaming,
+// and the "all providers failed" text only exists in the final payload. Returns
+// that payload answer when it should replace what was streamed, or null to keep
+// the streamed text. After a fallback, anything streamed came from the provider
+// that failed, so the payload wins.
+export function finalAnswerOverride(streamedText, payload = {}) {
+    const answer = typeof payload.answer === 'string' ? payload.answer : '';
+    if (!answer.trim()) return null;
+    const nothingStreamed = !(typeof streamedText === 'string' && streamedText.trim());
+    return nothingStreamed || payload.fallback_used === true ? answer : null;
+}
+
 class LiveInterviewUI {
     constructor() {
         this.conversationStream = null;
@@ -1107,6 +1119,11 @@ class LiveInterviewUI {
             
             // Only process content if not force finalizing
             if (!metadata.forceFinalize && this.currentStreamingContent) {
+                const override = finalAnswerOverride(this.markdownParser.buffer, metadata);
+                if (override !== null) {
+                    this.markdownParser.reset();
+                    this.markdownParser.processChunk(override);
+                }
                 // Finalize the markdown parser to process any remaining content
                 // The markdown parser already handles thinking content filtering
                 const finalContent = this.markdownParser.finalize();

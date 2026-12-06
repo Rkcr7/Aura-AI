@@ -2,12 +2,24 @@ import orjson
 import asyncio
 from typing import Dict, List, Optional, Tuple, Any
 from datetime import datetime
-from openai import AsyncOpenAI, APIStatusError
+from openai import AsyncOpenAI, APIConnectionError, APIStatusError
 from core.config import settings
 from core.key_utils import usable_keys
 from core.prompts import get_interview_answer_prompt, get_quick_response_prompt
 from services.context_manager import PersistentContextManager
 import threading
+
+
+class EmptyAnswerError(Exception):
+    """The model finished without any visible text, so there's nothing to show the candidate."""
+
+
+def describe_empty_answer(provider: str, model: str, finish_reason: Optional[str]) -> str:
+    if finish_reason == "length":
+        # Reasoning tokens count toward max_tokens, and they never reach the screen
+        return (f"{provider}-{model} hit its token limit before writing any answer: its hidden reasoning "
+                f"used the whole budget. Lower reasoning_effort for this model in ai_providers.json")
+    return f"{provider}-{model} returned an empty answer (finish_reason={finish_reason})"
 
 # --- Enhanced LLMManager Class ---
 
@@ -140,6 +152,7 @@ class LLMManager:
                 # Determine if streaming is requested
                 use_streaming = stream_callback is not None
 
+                finish_reason = None
                 if use_streaming:
                     api_params["stream"] = True
                     full_answer = ""
@@ -148,7 +161,9 @@ class LLMManager:
                         async for chunk in await self.client.chat.completions.create(**api_params):
                             if not streaming_active:
                                 break
-                            
+
+                            if chunk.choices and chunk.choices[0].finish_reason:
+                                finish_reason = chunk.choices[0].finish_reason
                             if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
                                 content_chunk = chunk.choices[0].delta.content
                                 full_answer += content_chunk
@@ -172,8 +187,15 @@ class LLMManager:
                         self.client.chat.completions.create(**api_params),
                         timeout=30.0
                     )
-                    answer = chat_completion.choices[0].message.content.strip()
-                
+                    choice = chat_completion.choices[0]
+                    finish_reason = choice.finish_reason
+                    # content is None when a reasoning model never got to its answer
+                    answer = (choice.message.content or "").strip()
+
+                if not answer:
+                    # Not a success: retry, then fall back, instead of showing an empty answer
+                    raise EmptyAnswerError(describe_empty_answer(self.provider_name, self.model_name, finish_reason))
+
                 # Success! Add AI response and return
                 self.context_manager.add_ai_response(answer, "normal")
                 self.is_healthy = True
@@ -191,6 +213,8 @@ class LLMManager:
                 
             except Exception as e:
                 last_error = e
+                if isinstance(e, EmptyAnswerError):
+                    print(f"⚠️ {e}")
                 err_str = str(e)[:100]
                 print(f"⚡ Key #{self._key_index} failed for {self.provider_name}: {err_str}")
                 # Continue to next key immediately — no delay
@@ -508,19 +532,47 @@ class MultiLLMManager:
 
 # --- Standalone Verification Function ---
 
-async def verify_provider_connection(base_url: str, api_key: str, model_name: str) -> bool:
-    """Verifies a connection to an AI provider without creating a full manager instance."""
+VERIFY_TIMEOUT_S = 20.0
+
+
+def explain_status_error(base_url: str, status_code: int) -> str:
+    """A short, user-facing reason for a failed check, shown in the pre-flight row."""
+    if status_code in (401, 403):
+        return f"API key rejected ({status_code}). Check the key in ai_providers.json"
+    if status_code == 402:
+        return "No credit left on this account (402)"
+    if status_code == 404:
+        return f"Nothing found at {base_url} (404). Check baseURL in ai_providers.json"
+    if status_code == 429:
+        return "Rate limited (429). Wait a minute and retry"
+    return f"Provider returned an error ({status_code})"
+
+
+async def check_provider_connection(base_url: str, api_key: str) -> Tuple[bool, str]:
+    """Checks that the provider answers and accepts the key. Returns (ok, reason)."""
     try:
-        temp_client = AsyncOpenAI(base_url=base_url, api_key=api_key)
-        await asyncio.wait_for(temp_client.models.list(), timeout=20.0)
-        print(f"✅ Connection to {base_url} with model {model_name} is valid.")
-        return True
+        client = AsyncOpenAI(base_url=base_url, api_key=api_key)
+        await asyncio.wait_for(client.models.list(), timeout=VERIFY_TIMEOUT_S)
+        if "openrouter.ai" in (base_url or ""):
+            # OpenRouter lists models without checking the key, so an expired key
+            # would pass here and only fail mid-interview. /key needs a valid one.
+            await asyncio.wait_for(client.get("/key", cast_to=object), timeout=VERIFY_TIMEOUT_S)
+        return True, "OK"
     except asyncio.TimeoutError:
-        print(f"⏱️ TIMEOUT: Connection to {base_url} timed out")
-        return False
+        return False, f"No reply within {VERIFY_TIMEOUT_S:.0f}s"
     except APIStatusError as e:
-        print(f"❌ ERROR: API key verification failed for {base_url}. Status: {e.status_code}")
-        return False
+        return False, explain_status_error(base_url, e.status_code)
+    except APIConnectionError:
+        return False, f"Can't reach {base_url}. Check baseURL and your connection"
     except Exception as e:
-        print(f"❌ ERROR: An unexpected error occurred during provider verification for {base_url}: {e}")
-        return False
+        return False, f"{type(e).__name__}: {str(e)[:120]}"
+
+
+async def verify_provider_connection(base_url: str, api_key: str, model_name: str) -> Tuple[bool, str]:
+    """Verifies a connection to an AI provider without creating a full manager instance."""
+    ok, reason = await check_provider_connection(base_url, api_key)
+    if ok:
+        print(f"✅ Connection to {base_url} with model {model_name} is valid.")
+    else:
+        print(f"❌ Provider check failed for {base_url} ({model_name}): {reason}")
+    return ok, reason

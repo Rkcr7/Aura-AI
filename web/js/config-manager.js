@@ -157,9 +157,11 @@ export class ConfigManager {
             const response = await fetch('/api/verify-provider', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                // Send the key from the input so an unsaved key is what gets tested
                 body: JSON.stringify({
                     name: provider.name,
-                    model: testModel
+                    model: testModel,
+                    apiKey: testKey
                 }),
             });
 
@@ -169,7 +171,8 @@ export class ConfigManager {
                 btn.textContent = '✅ Success';
                 btn.style.borderColor = 'var(--accent-success)';
             } else {
-                btn.textContent = '❌ Failed';
+                // Say why, e.g. "API key rejected (401)...", not only "Failed"
+                btn.textContent = `❌ ${result.error || result.detail || 'Failed'}`;
                 btn.style.borderColor = 'var(--accent-warning)';
             }
 
@@ -177,7 +180,7 @@ export class ConfigManager {
                 btn.textContent = originalText;
                 btn.disabled = false;
                 btn.style.borderColor = '';
-            }, 3000);
+            }, result.success ? 3000 : 6000);
 
         } catch (error) {
             console.error('Test failed:', error);

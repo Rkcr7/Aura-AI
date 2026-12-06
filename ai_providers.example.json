@@ -2,41 +2,45 @@
     {
         "name": "Cerebras",
         "baseURL": "https://api.cerebras.ai/v1",
-        "apiKey": "YOUR_CEREBRAS_API_KEY_HERE",
+        "apiKey": "YOUR_CEREBRAS_API_KEY",
         "apiKeys": [
-            "YOUR_CEREBRAS_API_KEY_1",
-            "YOUR_CEREBRAS_API_KEY_2"
+            "YOUR_CEREBRAS_API_KEY"
         ],
         "models": [
             {
-                "modelName": "gpt-oss-120b",
-                "description": "GPT-OSS 120B - fastest text (~3000 tok/s), recommended default"
+                "modelName": "qwen-3.8-27b",
+                "description": "Qwen 3.8 27B - text and vision, default, multi-image (tested up to 8)",
+                "requestParams": {
+                    "reasoning_effort": "low"
+                }
             },
             {
-                "modelName": "gemma-4-31b",
-                "description": "Gemma 4 31B - fast text and vision (~1850 tok/s)"
+                "modelName": "gpt-oss-120b",
+                "description": "GPT-OSS 120B - text only, very fast (~3000 tok/s)"
             }
         ],
         "visionModels": [
             {
-                "modelName": "gemma-4-31b",
-                "description": "Gemma 4 31B - FASTEST vision (~1850 tok/s), max 2 images per request"
+                "modelName": "qwen-3.8-27b",
+                "description": "Qwen 3.8 27B - vision, default, multi-image (tested up to 8)",
+                "requestParams": {
+                    "reasoning_effort": "low"
+                }
             }
         ],
         "supportsVision": true,
         "defaultPrimary": true,
-        "defaultModel": "gpt-oss-120b",
-        "defaultVisionModel": "gemma-4-31b",
-        "maxImages": 2,
-        "defaultVisionSecondary": true
+        "defaultModel": "qwen-3.8-27b",
+        "defaultVisionModel": "qwen-3.8-27b",
+        "maxImages": 4,
+        "defaultVisionPrimary": true
     },
     {
         "name": "Groq",
         "baseURL": "https://api.groq.com/openai/v1",
-        "apiKey": "YOUR_GROQ_API_KEY_HERE",
+        "apiKey": "YOUR_GROQ_API_KEY",
         "apiKeys": [
-            "YOUR_GROQ_API_KEY_1",
-            "YOUR_GROQ_API_KEY_2"
+            "YOUR_GROQ_API_KEY"
         ],
         "models": [
             {
@@ -48,42 +52,41 @@
                 "description": "GPT-OSS 20B - fastest on Groq (~1000 tok/s), lighter answers"
             },
             {
-                "modelName": "qwen/qwen3.6-27b",
-                "description": "Qwen 3.6 27B - text and vision (PAID TIER, not free)"
+                "modelName": "qwen/qwen3.8-27b",
+                "description": "Qwen 3.8 27B - text and vision, max 3 images, ~7k input tokens/min limit"
             }
         ],
         "visionModels": [
             {
-                "modelName": "qwen/qwen3.6-27b",
-                "description": "Qwen 3.6 27B - Groq's only vision model, max 2 images (PAID TIER)"
+                "modelName": "qwen/qwen3.8-27b",
+                "description": "Qwen 3.8 27B - Groq's vision model, max 3 images, ~7k input tokens/min limit"
             }
         ],
         "supportsVision": true,
         "defaultSecondary": true,
         "defaultModel": "openai/gpt-oss-120b",
-        "defaultVisionModel": "qwen/qwen3.6-27b",
-        "maxImages": 2
+        "defaultVisionModel": "qwen/qwen3.8-27b",
+        "maxImages": 3
     },
     {
         "name": "Gemini",
         "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "apiKey": "YOUR_GEMINI_API_KEY_HERE",
+        "apiKey": "YOUR_GEMINI_API_KEY",
         "apiKeys": [
-            "YOUR_GEMINI_API_KEY_1",
-            "YOUR_GEMINI_API_KEY_2"
+            "YOUR_GEMINI_API_KEY"
         ],
         "models": [
             {
                 "modelName": "gemini-3.5-flash-lite",
-                "description": "Gemini 3.5 Flash Lite - balanced speed and quality"
+                "description": "Gemini 3.5 Flash Lite - fast, cheap default ($0.30/$2.50 per 1M)"
             },
             {
-                "modelName": "gemini-3.6-flash",
-                "description": "Gemini 3.6 Flash - most accurate, slower"
+                "modelName": "gemini-3.8-flash",
+                "description": "Gemini 3.8 Flash - newest Flash, most accurate Flash ($0.75/$3.75 per 1M until Dec 31 2026)"
             },
             {
-                "modelName": "gemini-3.5-flash",
-                "description": "Gemini 3.5 Flash - strong reasoning, moderate speed"
+                "modelName": "gemini-4-argon",
+                "description": "Gemini 4 Argon - flagship reasoning, slower, for hard problems"
             },
             {
                 "modelName": "gemini-3.1-flash-lite",
@@ -97,15 +100,15 @@
         "visionModels": [
             {
                 "modelName": "gemini-3.5-flash-lite",
-                "description": "Gemini 3.5 Flash Lite - BALANCED, default (up to 4 images)"
+                "description": "Gemini 3.5 Flash Lite - BALANCED, default (up to 4 images, tested to 8)"
             },
             {
-                "modelName": "gemini-3.6-flash",
-                "description": "Gemini 3.6 Flash - MOST ACCURATE, slower (up to 4 images)"
+                "modelName": "gemini-3.8-flash",
+                "description": "Gemini 3.8 Flash - MOST ACCURATE Flash (up to 4 images, tested to 8)"
             },
             {
-                "modelName": "gemini-3.5-flash",
-                "description": "Gemini 3.5 Flash - strong vision reasoning"
+                "modelName": "gemini-4-argon",
+                "description": "Gemini 4 Argon - flagship, slower, for hard screenshots"
             },
             {
                 "modelName": "gemini-3.1-flash-lite",
@@ -120,14 +123,14 @@
         "defaultModel": "gemini-3.5-flash-lite",
         "defaultVisionModel": "gemini-3.5-flash-lite",
         "maxImages": 4,
-        "defaultVisionPrimary": true
+        "defaultVisionSecondary": true
     },
     {
         "name": "OpenRouter",
         "baseURL": "https://openrouter.ai/api/v1",
-        "apiKey": "YOUR_OPENROUTER_API_KEY_HERE",
+        "apiKey": "YOUR_OPENROUTER_API_KEY",
         "apiKeys": [
-            "YOUR_OPENROUTER_API_KEY_1"
+            "YOUR_OPENROUTER_API_KEY"
         ],
         "models": [
             {
@@ -145,12 +148,10 @@
             },
             {
                 "modelName": "google/gemma-4-31b-it",
-                "description": "Gemma 4 31B (routed to Cerebras)",
+                "description": "Gemma 4 31B (fastest available route; Cerebras no longer serves it)",
                 "requestParams": {
                     "provider": {
-                        "only": [
-                            "cerebras"
-                        ]
+                        "sort": "throughput"
                     }
                 }
             }
@@ -158,12 +159,10 @@
         "visionModels": [
             {
                 "modelName": "google/gemma-4-31b-it",
-                "description": "Gemma 4 31B Vision (routed to Cerebras)",
+                "description": "Gemma 4 31B Vision (fastest available route; Cerebras no longer serves it)",
                 "requestParams": {
                     "provider": {
-                        "only": [
-                            "cerebras"
-                        ]
+                        "sort": "throughput"
                     }
                 }
             }

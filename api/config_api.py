@@ -1,9 +1,10 @@
 import orjson
 import aiofiles
 from fastapi import APIRouter, HTTPException
+from typing import Optional
 from pydantic import BaseModel
 from core.config import settings
-from core.key_utils import resolve_provider_keys
+from core.key_utils import is_placeholder_key, resolve_provider_keys
 import window_manager
 from services.llm_service import verify_provider_connection
 from services.vision_service import verify_vision_provider_connection
@@ -22,6 +23,9 @@ class TransparencyPercentRequest(BaseModel):
 class ProviderVerifyRequest(BaseModel):
     name: str
     model: str
+    # Set by the config screen's Test Connection so a key that was just typed is
+    # tested before it's saved. Pre-flight leaves it out and tests the saved keys.
+    apiKey: Optional[str] = None
 
 class SaveProvidersRequest(BaseModel):
     providers: list
@@ -145,20 +149,23 @@ async def verify_ai_provider(request: ProviderVerifyRequest):
             file_content = await f.read()
             providers = orjson.loads(file_content)
         
-        provider_config = next((p for p in providers if p["name"] == request.name), None)
+        provider_config = next((p for p in providers if p.get("name") == request.name), None)
 
         if not provider_config:
-            raise HTTPException(status_code=404, detail=f"Provider '{request.name}' not found.")
+            return {"success": False, "error": f"'{request.name}' isn't in ai_providers.json. Restart Aura after editing it"}
 
         # Get all usable keys (blank/placeholder entries filtered out)
         api_keys = resolve_provider_keys(provider_config)
+        if request.apiKey is not None:
+            api_keys = [] if is_placeholder_key(request.apiKey) else [request.apiKey.strip()]
         if not api_keys:
             print(f"⚠️ No usable API key configured for {request.name}")
             return {"success": False, "error": "No API key configured for this provider."}
 
         # Try each key until one works
+        reason = ""
         for i, key in enumerate(api_keys):
-            is_valid = await verify_provider_connection(
+            is_valid, reason = await verify_provider_connection(
                 base_url=provider_config.get("baseURL"),
                 api_key=key,
                 model_name=request.model
@@ -166,8 +173,8 @@ async def verify_ai_provider(request: ProviderVerifyRequest):
             if is_valid:
                 return {"success": True}
             print(f"⚠️ Key {i+1}/{len(api_keys)} failed for {request.name}, trying next...")
-        
-        return {"success": False}
+
+        return {"success": False, "error": reason}
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to verify provider: {e}")
@@ -183,13 +190,13 @@ async def verify_vision_ai_provider(request: ProviderVerifyRequest):
             file_content = await f.read()
             providers = orjson.loads(file_content)
         
-        provider_config = next((p for p in providers if p["name"] == request.name), None)
+        provider_config = next((p for p in providers if p.get("name") == request.name), None)
 
         if not provider_config:
-            raise HTTPException(status_code=404, detail=f"Provider '{request.name}' not found.")
+            return {"success": False, "error": f"'{request.name}' isn't in ai_providers.json. Restart Aura after editing it"}
 
         if not provider_config.get("supportsVision", False):
-            raise HTTPException(status_code=400, detail=f"Provider '{request.name}' does not support vision.")
+            return {"success": False, "error": f"'{request.name}' isn't set up for vision (supportsVision is false)"}
 
         # Check if model exists in visionModels and extract model config (handle both string and object formats)
         vision_models = provider_config.get("visionModels", [])
@@ -204,7 +211,7 @@ async def verify_vision_ai_provider(request: ProviderVerifyRequest):
                 break
         
         if not model_config:
-            raise HTTPException(status_code=400, detail=f"Model '{request.model}' is not a vision model for '{request.name}'.")
+            return {"success": False, "error": f"'{request.model}' isn't listed under visionModels for '{request.name}'"}
 
         # Get all usable keys (blank/placeholder entries filtered out)
         api_keys = resolve_provider_keys(provider_config)
@@ -213,8 +220,9 @@ async def verify_vision_ai_provider(request: ProviderVerifyRequest):
             return {"success": False, "error": "No API key configured for this provider."}
 
         # Try each key until one works
+        reason = ""
         for i, key in enumerate(api_keys):
-            is_valid = await verify_vision_provider_connection(
+            is_valid, reason = await verify_vision_provider_connection(
                 base_url=provider_config.get("baseURL"),
                 api_key=key,
                 model_name=request.model,
@@ -223,8 +231,8 @@ async def verify_vision_ai_provider(request: ProviderVerifyRequest):
             if is_valid:
                 return {"success": True}
             print(f"⚠️ Vision key {i+1}/{len(api_keys)} failed for {request.name}, trying next...")
-        
-        return {"success": False}
+
+        return {"success": False, "error": reason}
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to verify vision provider: {e}")

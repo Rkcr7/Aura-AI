@@ -23,7 +23,20 @@
 
 ---
 
-## 🆕 What's New in v1.1.1
+## 🆕 What's New in v1.1.2
+
+| | |
+|--------|--------|
+| 🧠 **New defaults** | Cerebras **Qwen 3.8 27B** is the default for text and vision. Gemini **3.5 Flash-Lite** is the backup vision model |
+| 🎯 **Most accurate options** | Gemini **3.8 Flash** (newest Flash) and **4 Argon** (flagship, slower) are in the model picker |
+| 🖼️ **Multiple screenshots** | Cerebras and Gemini take up to 4 screenshots per request in Aura. Groq's Qwen 3.8 takes 3 |
+| 🔑 **Model lists** | Model lists live in `ai_providers.json`. Restart Aura after editing it |
+| ⚠️ **Update your `ai_providers.json`** | Cerebras archived Gemma 4 31B and Groq dropped Qwen 3.6 27B, so screenshot answers fail on the old config. Copy the new model entries from `ai_providers.example.json` and keep your keys |
+| 🩺 **Pre-flight says why** | A red provider check now shows the reason (key rejected, no credit, wrong `baseURL`, timed out, not in `ai_providers.json`). An expired OpenRouter key no longer shows green |
+| 🕳️ **No more blank answers** | If a model sends back nothing, Aura retries and falls back instead of showing an empty card, and a failed answer shows its error instead of a blank one |
+| 🔌 **Easier provider setup** | **Test Connection** checks the key you just typed, switching provider picks its default model, and there's a [DeepSeek example](#adding-another-provider-example-deepseek) for adding any OpenAI-compatible API |
+
+### Also new in v1.1.1
 
 | | |
 |--------|--------|
@@ -88,7 +101,7 @@ Fill in your **name**, **target company**, and **role**, then select your **inte
   <img src="Media/AI Setup-2.png" alt="Aura AI Setup — Model Configuration" width="750" />
 </div>
 
-Choose your **Primary AI Model** (default for all responses — Cerebras shown here for maximum speed) and an optional **Secondary Model** (switch anytime with `Alt+W`). Below, configure your **Vision AI Model** for screenshot analysis — Gemini delivers the best accuracy, Groq Llama 4 is the fastest. The **Quick Switch Hotkeys** panel shows `Alt+Q`, `Alt+W`, `Alt+E` for instant model switching mid-interview.
+Choose your **Primary AI Model** (default for all responses — Cerebras shown here for maximum speed) and an optional **Secondary Model** (switch anytime with `Alt+W`). Below, configure your **Vision AI Model** for screenshot analysis. Cerebras Qwen 3.8 is the default (fast, up to 4 images), and Gemini 3.8 Flash is the most accurate. The **Quick Switch Hotkeys** panel shows `Alt+Q`, `Alt+W`, `Alt+E` for instant model switching mid-interview.
 
 </details>
 
@@ -316,10 +329,10 @@ When combined with Stealth Mode, Vision AI becomes even more potent:
 - **Database Schema Analysis** — Understands ER diagrams, table relationships, generates optimal queries, suggests indexing strategies
 - **Quantitative Problem Solving** — Breaks down complex math, probability, statistics, logic puzzles, and financial modeling problems step-by-step
 - **Multiple Solution Approaches** — Every problem gets multiple approaches with time/space complexity analysis, trade-off comparisons, and interview presentation tips
-- **Vision Model Cycling** — Switch between vision providers on the fly with `Alt+T` (e.g., Gemini for accuracy, Groq Llama 4 for speed)
+- **Vision Model Cycling** — Switch between vision providers on the fly with `Alt+T` (e.g., Gemini 3.8 Flash for accuracy, Cerebras Qwen 3.8 for speed)
 - **Queue Management** — Clear your screenshot queue with `Alt+R` to start fresh between problems
 
-**Best vision setup:** Use **Gemini** (free, excellent accuracy) as primary + **Groq Llama 4** (fastest) as backup. Switch between them with `Alt+T`.
+**Best vision setup:** Use **Cerebras Qwen 3.8** (fastest, default) as primary + **Gemini 3.5 Flash-Lite** as backup. For the most accurate reading, switch to **Gemini 3.8 Flash** with `Alt+T`.
 
 ---
 
@@ -517,6 +530,7 @@ Deepgram is the **core engine** that powers Aura's real-time transcription. It l
 | **Sign up** | [console.deepgram.com](https://console.deepgram.com/) |
 | **Free tier** | **$200 in credits** — enough for ~100+ hours of transcription |
 | **Why it's required** | Core STT engine — powers all voice intelligence features |
+| **Model** | `nova-3` (general, English, with keyterm boosting for technical terms). Deepgram's newer Flux model needs a speech-service rewrite before Aura can use it |
 
 ### ⚡ Cerebras (Recommended — Fastest Text AI)
 
@@ -527,8 +541,8 @@ Cerebras is the **fastest inference provider on the planet**. Responses come bac
 | **Sign up** | [cloud.cerebras.ai](https://cloud.cerebras.ai/) |
 | **Free tier** | Free API access — **no credit card required** |
 | **Best for** | Lightning-fast text responses (use as primary model) |
-| **Top models** | `gpt-oss-120b` (fastest, default), `gemma-4-31b` |
-| **Vision models** | `gemma-4-31b` — Cerebras now supports image input, and at ~1850 tok/s it is the fastest vision path available |
+| **Top models** | `qwen-3.8-27b` (default, text and vision), `gpt-oss-120b` (text only, very fast) |
+| **Vision models** | `qwen-3.8-27b`. Accepts up to 4 screenshots per request in Aura (tested up to 8 on the API). Gemma 4 31B has been archived on Cerebras |
 
 ### 🚀 Groq (Recommended — Fast Text + Vision)
 
@@ -538,9 +552,9 @@ Groq provides **extremely fast inference** with both text and vision model suppo
 |---|---------|
 | **Sign up** | [console.groq.com](https://console.groq.com/) |
 | **Free tier** | Generous rate limits — **no credit card required** |
-| **Best for** | Fast text + Vision AI (Llama 4 Scout/Maverick) |
+| **Best for** | Fast text + Vision AI (Qwen 3.8) |
 | **Top models** | `openai/gpt-oss-120b`, `openai/gpt-oss-20b` (fastest) |
-| **Vision models** | `qwen/qwen3.6-27b` — **paid tier only**, Groq retired its free vision models |
+| **Vision models** | `qwen/qwen3.8-27b`. Max 3 images per request, plus a per-minute input-token limit on the account |
 
 ### 🔮 Gemini (Recommended — Best Vision AI)
 
@@ -551,7 +565,7 @@ Google's Gemini models deliver **excellent Vision AI accuracy**—best for analy
 | **Sign up** | [aistudio.google.com](https://aistudio.google.com/) |
 | **Free tier** | 15 requests/minute — **no credit card required** |
 | **Best for** | Vision AI (screenshot analysis) with top-tier accuracy |
-| **Vision models** | `gemini-3.6-flash` (most accurate), `gemini-3.5-flash-lite` (fastest), `gemini-3.5-flash` |
+| **Vision models** | `gemini-3.8-flash` (most accurate Flash), `gemini-3.5-flash-lite` (fast default), `gemini-4-argon` (flagship, slower). Up to 4 screenshots per request in Aura |
 
 ### 🌐 OpenRouter (Optional — Multi-Provider Gateway)
 
@@ -635,14 +649,14 @@ Created from `ai_providers.example.json`. **Not committed to git** — your keys
 
 | Provider | Text Models | Vision Models | Speed |
 |----------|------------|---------------|-------|
-| **Cerebras** | GPT-OSS 120B, Gemma 4 31B | Gemma 4 31B | ⚡⚡⚡ Fastest (~3000 tok/s) |
-| **Groq** | GPT-OSS 120B, GPT-OSS 20B | Qwen 3.6 27B (paid tier) | ⚡⚡ Very fast (~500-1000 tok/s) |
-| **Gemini** | Gemini 3.1/3.5/3.6 Flash | All Gemini models | ⚡ Fast, best accuracy |
-| **OpenRouter** | Routed to Cerebras/Groq | Gemma 4 31B via Cerebras | Varies |
+| **Cerebras** | Qwen 3.8 27B (default), GPT-OSS 120B | Qwen 3.8 27B (up to 4 images) | ⚡⚡⚡ Fastest |
+| **Groq** | GPT-OSS 120B, GPT-OSS 20B | Qwen 3.8 27B (max 3 images) | ⚡⚡ Very fast |
+| **Gemini** | Gemini 3.5 Flash-Lite (default), 3.8 Flash, 4 Argon | Same Gemini models (up to 4 images) | ⚡ Fast. 3.8 Flash is most accurate |
+| **OpenRouter** | Routed to Cerebras/Groq | Gemma 4 31B (fastest available route) | Varies |
 
-> **Choosing a vision model:** `gemma-4-31b` on Cerebras is the default because
+> **Choosing a vision model:** `qwen-3.8-27b` on Cerebras is the default because
 > speed matters most under exam pressure. If a screenshot is dense or ambiguous
-> and you can spare a second, switch to `gemini-3.6-flash` with `Alt+T` for the
+> and you can spare a second, switch to `gemini-3.8-flash` with `Alt+T` for the
 > most accurate reading.
 
 #### Provider Schema
@@ -659,6 +673,29 @@ Created from `ai_providers.example.json`. **Not committed to git** — your keys
   "defaultModel": "model-a"
 }
 ```
+
+#### Adding another provider (example: DeepSeek)
+
+Any OpenAI-compatible API works. Add an entry to `ai_providers.json` and restart Aura:
+
+```json
+{
+  "name": "DeepSeek",
+  "baseURL": "https://api.deepseek.com",
+  "apiKey": "YOUR_DEEPSEEK_API_KEY",
+  "models": [
+    { "modelName": "deepseek-flash", "description": "DeepSeek Flash - fast" },
+    { "modelName": "deepseek-v4-pro", "description": "DeepSeek V4 Pro - strongest, slower" }
+  ],
+  "supportsVision": false,
+  "defaultModel": "deepseek-flash"
+}
+```
+
+> DeepSeek retired the old `deepseek-chat` and `deepseek-reasoner` names on 2026-07-24.
+> If your config still uses them, switch to `deepseek-flash` or `deepseek-v4-pro`.
+> If a provider shows red in the Pre-Flight Checklist, the row now says why (key
+> rejected, no credit, wrong baseURL, timed out, not in `ai_providers.json`).
 
 ---
 
@@ -706,7 +743,7 @@ Created from `ai_providers.example.json`. **Not committed to git** — your keys
 <details>
 <summary><b>👁️ Vision AI not working</b></summary>
 
-1. Ensure a vision-capable provider is configured (Gemini or Groq with Llama 4)
+1. Ensure a vision-capable provider is configured (Cerebras or Gemini, or Groq with Qwen 3.8)
 2. Enter vision mode (`Alt + V`) *before* capturing (`Alt + S`)
 3. Process the queue (`Alt + P`) after capturing
 4. Check `supportsVision: true` in your provider config

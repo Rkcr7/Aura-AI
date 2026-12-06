@@ -1,5 +1,13 @@
 import { devLog } from './config.js';
 
+// Why a provider check failed, as sent by /api/verify-provider ("error"), or
+// FastAPI's "detail" when the server itself errored. Shown in the pre-flight row
+// so a red check says what to fix instead of only "Connection Failed".
+function failureReason(result) {
+    const reason = result && (result.error || result.detail);
+    return typeof reason === 'string' && reason.trim() ? reason.trim() : 'Connection Failed';
+}
+
 export class ProviderManager {
     constructor(stateManager, webSocketHandler) {
         this.stateManager = stateManager;
@@ -208,8 +216,9 @@ export class ProviderManager {
      * @param {Array} models - Array of models (strings or objects)
      * @param {HTMLSelectElement} selectElement - The dropdown element to populate
      * @param {string} defaultOptionText - Text for the default option
+     * @param {string|object} [preferredModel] - Selected after filling, when listed (the provider's default)
      */
-    _populateModelDropdown(models, selectElement, defaultOptionText) {
+    _populateModelDropdown(models, selectElement, defaultOptionText, preferredModel) {
         if (!selectElement || !models) return;
 
         // Clear existing options and add default
@@ -251,6 +260,12 @@ export class ProviderManager {
                 selectElement.appendChild(option);
             });
             selectElement.disabled = false;
+
+            // Switching provider lands on its default model instead of a blank choice
+            const preferred = preferredModel ? this._getModelName(preferredModel) : null;
+            if (preferred && [...selectElement.options].some(o => o.value === preferred)) {
+                selectElement.value = preferred;
+            }
         }
     }
 
@@ -262,7 +277,8 @@ export class ProviderManager {
         this._populateModelDropdown(
             provider?.models || [],
             this.onboardingForm.modelSelect,
-            'Select Model'
+            'Select Model',
+            provider?.defaultModel
         );
     }
 
@@ -274,7 +290,8 @@ export class ProviderManager {
         this._populateModelDropdown(
             provider?.models || [],
             this.onboardingForm.secondaryModelSelect,
-            'Select Secondary Model'
+            'Select Secondary Model',
+            provider?.defaultModel
         );
     }
 
@@ -286,7 +303,8 @@ export class ProviderManager {
         this._populateModelDropdown(
             provider?.visionModels || [],
             this.onboardingForm.visionModelSelect,
-            'Select Vision Model'
+            'Select Vision Model',
+            provider?.defaultVisionModel
         );
     }
 
@@ -298,7 +316,8 @@ export class ProviderManager {
         this._populateModelDropdown(
             provider?.visionModels || [],
             this.onboardingForm.visionSecondaryModelSelect,
-            'Select Secondary Vision Model'
+            'Select Secondary Vision Model',
+            provider?.defaultVisionModel
         );
     }
 
@@ -385,7 +404,7 @@ export class ProviderManager {
                 this.webSocketHandler.updateCheckStatus(checkElement, 'success', `${providerType} ${name} (${model}) OK`);
                 devLog(`✅ [FRONTEND] Received and processed successful verification for ${providerType} provider: ${name}`);
             } else {
-                this.webSocketHandler.updateCheckStatus(checkElement, 'error', `${providerType} ${name} Connection Failed`);
+                this.webSocketHandler.updateCheckStatus(checkElement, 'error', `${providerType} ${name}: ${failureReason(result)}`);
                 devLog(`❌ [FRONTEND] Received and processed failed verification for ${providerType} provider: ${name}`);
             }
         } catch (error) {
@@ -428,7 +447,7 @@ export class ProviderManager {
                 this.webSocketHandler.updateCheckStatus(checkElement, 'success', `${providerType} ${name} (${model}) OK`);
                 devLog(`✅ [FRONTEND] Received and processed successful verification for ${providerType} vision provider: ${name}`);
             } else {
-                this.webSocketHandler.updateCheckStatus(checkElement, 'error', `${providerType} ${name} Connection Failed`);
+                this.webSocketHandler.updateCheckStatus(checkElement, 'error', `${providerType} ${name}: ${failureReason(result)}`);
                 devLog(`❌ [FRONTEND] Received and processed failed verification for ${providerType} vision provider: ${name}`);
             }
         } catch (error) {

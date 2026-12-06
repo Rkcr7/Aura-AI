@@ -7,6 +7,7 @@ from datetime import datetime
 from openai import AsyncOpenAI, APIStatusError
 from core.config import settings
 from core.key_utils import usable_keys
+from services.llm_service import EmptyAnswerError, check_provider_connection, describe_empty_answer
 
 class VisionManager:
     """Vision AI Manager for screenshot analysis and code problem solving"""
@@ -133,7 +134,11 @@ class VisionManager:
                     timeout=75.0
                 )
                 
-                analysis = chat_completion.choices[0].message.content.strip()
+                choice = chat_completion.choices[0]
+                # content is None when a reasoning model never got to its answer
+                analysis = (choice.message.content or "").strip()
+                if not analysis:
+                    raise EmptyAnswerError(describe_empty_answer(self.provider_name, self.model_name, choice.finish_reason))
                 
                 # Add vision analysis to conversation history if context manager available
                 if self.context_manager:
@@ -449,27 +454,11 @@ A.  **Problem Understanding:**
 vision_service = VisionService()
 
 # Verification function
-async def verify_vision_provider_connection(base_url: str, api_key: str, model_name: str, request_params: Optional[Dict[str, Any]] = None) -> bool:
-    """Verify a vision provider connection - simplified to avoid complex vision tests"""
-    try:
-        temp_client = AsyncOpenAI(base_url=base_url, api_key=api_key)
-        
-        # Just test basic connectivity with models.list() - don't do complex vision tests
-        await asyncio.wait_for(temp_client.models.list(), timeout=20.0)
-        
-        # For OpenRouter, note that we have provider routing but skip complex testing
-        if request_params and "provider" in request_params:
-            print(f"INFO: OpenRouter vision model {model_name} configured with provider routing: {request_params}")
-            print(f"INFO: Skipping complex vision test - basic connectivity verified")
-        
+async def verify_vision_provider_connection(base_url: str, api_key: str, model_name: str, request_params: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
+    """Verify a vision provider connection: the same reachability and key check as text models."""
+    ok, reason = await check_provider_connection(base_url, api_key)
+    if ok:
         print(f"✅ Vision connection to {base_url} with model {model_name} is valid.")
-        return True
-    except asyncio.TimeoutError:
-        print(f"⏱️ TIMEOUT: Vision connection to {base_url} timed out")
-        return False
-    except APIStatusError as e:
-        print(f"❌ ERROR: Vision API key verification failed for {base_url}. Status: {e.status_code}")
-        return False
-    except Exception as e:
-        print(f"❌ ERROR: Vision provider verification error for {base_url}: {e}")
-        return False
+    else:
+        print(f"❌ Vision provider check failed for {base_url} ({model_name}): {reason}")
+    return ok, reason

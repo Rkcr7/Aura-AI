@@ -23,7 +23,7 @@
 
 ---
 
-## 🔄 Latest Model Refresh
+## 🆕 What's New in v1.1.2
 
 | | |
 |--------|--------|
@@ -34,8 +34,9 @@
 | ⚠️ **Update your `ai_providers.json`** | Cerebras archived Gemma 4 31B and Groq dropped Qwen 3.6 27B, so screenshot answers fail on the old config. Copy the new model entries from `ai_providers.example.json` and keep your keys |
 | 🩺 **Pre-flight says why** | A red provider check now shows the reason (key rejected, no credit, wrong `baseURL`, timed out, not in `ai_providers.json`). An expired OpenRouter key no longer shows green |
 | 🕳️ **No more blank answers** | If a model sends back nothing, Aura retries and falls back instead of showing an empty card, and a failed answer shows its error instead of a blank one |
+| 🔌 **Easier provider setup** | **Test Connection** checks the key you just typed, switching provider picks its default model, and there's a [DeepSeek example](#adding-another-provider-example-deepseek) for adding any OpenAI-compatible API |
 
-## 🆕 What's New in v1.1.1
+### Also new in v1.1.1
 
 | | |
 |--------|--------|
